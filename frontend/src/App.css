@@ -352,3 +352,20 @@ button {
     grid-column: 2 / -1;
   }
 }
+
+.balances-section {
+  margin-top: 24px;
+}
+
+.settlement-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 4px;
+  border-bottom: 1px solid #eef2f0;
+}
+
+.settlement-item p {
+  margin: 0;
+}

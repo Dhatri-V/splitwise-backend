@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest (26.04) has no Python 3.9
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

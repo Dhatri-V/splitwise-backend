@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import "./App.css"
 
-const API_URL = "http://127.0.0.1:8000"
+// All requests go through the gateway, which forwards them to the expenses and balances services.
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8080/api"
 const emptyForm = { title: "", amount: "", paid_by: "" }
 
 function App() {
@@ -11,6 +12,41 @@ function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState("")
+  const [balances, setBalances] = useState(null)
+  const [balancesError, setBalancesError] = useState("")
+
+  // Balances depend on every expense, so reload them whenever the list changes.
+  // A newer reload cancels the older one, so a slow old answer never overwrites a fresh one.
+  useEffect(() => {
+    if (isLoading) {
+      return undefined
+    }
+
+    const controller = new AbortController()
+
+    async function loadBalances() {
+      try {
+        const response = await fetch(`${API_URL}/balances`, { signal: controller.signal })
+
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}))
+          throw new Error(body.detail || "Could not load balances.")
+        }
+
+        const data = await response.json()
+        setBalances(data)
+        setBalancesError("")
+      } catch (err) {
+        if (err.name === "AbortError") {
+          return
+        }
+        setBalancesError(err.message === "Failed to fetch" ? "Could not reach the gateway." : err.message)
+      }
+    }
+
+    loadBalances()
+    return () => controller.abort()
+  }, [expenses, isLoading])
 
   useEffect(() => {
     async function loadExpenses() {
@@ -247,6 +283,42 @@ function App() {
                       Delete
                     </button>
                   </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="expenses-section balances-section">
+          <div className="section-heading">
+            <h2>Who owes whom</h2>
+            {balances && (
+              <span className="expense-count">
+                ₹{balances.share.toFixed(2)} each
+              </span>
+            )}
+          </div>
+
+          {balancesError ? (
+            <p className="error-message">{balancesError}</p>
+          ) : !balances ? (
+            <p className="status-message">Loading balances...</p>
+          ) : balances.settlements.length === 0 ? (
+            <p className="status-message">Everyone is settled up.</p>
+          ) : (
+            <div className="expense-list">
+              {balances.settlements.map((settlement) => (
+                <article
+                  className="settlement-item"
+                  key={`${settlement.from}-${settlement.to}`}
+                >
+                  <p>
+                    <strong>{settlement.from}</strong> owes{" "}
+                    <strong>{settlement.to}</strong>
+                  </p>
+                  <strong className="expense-amount">
+                    ₹{settlement.amount.toFixed(2)}
+                  </strong>
                 </article>
               ))}
             </div>

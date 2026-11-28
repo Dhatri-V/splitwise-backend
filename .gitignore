@@ -5,3 +5,5 @@ __pycache__/
 splitwise.db
 logs/
 .pytest_cache/
+.venv/
+node_modules/
