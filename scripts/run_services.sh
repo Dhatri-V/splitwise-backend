@@ -6,7 +6,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-trap 'kill 0' EXIT
+# Stop only the services this script started.
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
 
 uvicorn main:app --host 127.0.0.1 --port 8000 &
 EXPENSES_URL=http://127.0.0.1:8000 uvicorn services.balances:app --host 127.0.0.1 --port 8001 &

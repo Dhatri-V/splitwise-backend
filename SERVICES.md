@@ -17,9 +17,16 @@ If a service is down, the gateway says which one (`502 balances service unavaila
 
 ## Run locally
 
+Terminal 1 (keeps running):
+
 ```bash
 pip install -r requirements.txt
 ./scripts/run_services.sh          # starts all three backend services
+```
+
+Terminal 2:
+
+```bash
 cd frontend && npm install && npm run dev   # UI on http://localhost:5173
 ```
 

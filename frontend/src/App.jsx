@@ -15,27 +15,37 @@ function App() {
   const [balances, setBalances] = useState(null)
   const [balancesError, setBalancesError] = useState("")
 
-  async function loadBalances() {
-    try {
-      const response = await fetch(`${API_URL}/balances`)
-
-      if (!response.ok) {
-        const body = await response.json().catch(() => ({}))
-        throw new Error(body.detail || "Could not load balances.")
-      }
-
-      setBalances(await response.json())
-      setBalancesError("")
-    } catch (err) {
-      setBalancesError(err.message === "Failed to fetch" ? "Could not reach the gateway." : err.message)
-    }
-  }
-
   // Balances depend on every expense, so reload them whenever the list changes.
+  // A newer reload cancels the older one, so a slow old answer never overwrites a fresh one.
   useEffect(() => {
-    if (!isLoading) {
-      loadBalances()
+    if (isLoading) {
+      return undefined
     }
+
+    const controller = new AbortController()
+
+    async function loadBalances() {
+      try {
+        const response = await fetch(`${API_URL}/balances`, { signal: controller.signal })
+
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({}))
+          throw new Error(body.detail || "Could not load balances.")
+        }
+
+        const data = await response.json()
+        setBalances(data)
+        setBalancesError("")
+      } catch (err) {
+        if (err.name === "AbortError") {
+          return
+        }
+        setBalancesError(err.message === "Failed to fetch" ? "Could not reach the gateway." : err.message)
+      }
+    }
+
+    loadBalances()
+    return () => controller.abort()
   }, [expenses, isLoading])
 
   useEffect(() => {
